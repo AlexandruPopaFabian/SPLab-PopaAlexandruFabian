@@ -1,0 +1,54 @@
+package com.festival.eventplanner.controller;
+
+import com.festival.eventplanner.dto.*;
+import com.festival.eventplanner.model.*;
+import com.festival.eventplanner.service.EventTreeService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api")
+public class EventTreeController {
+
+    private final EventTreeService eventTreeService;
+
+    public EventTreeController(EventTreeService eventTreeService) {
+        this.eventTreeService = eventTreeService;
+    }
+
+    // 1. <add> Event (Nivel 1)
+    @PostMapping("/events")
+    public ResponseEntity<Event> createEvent(@RequestBody CreateEventRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventTreeService.addEvent(request));
+    }
+
+    // 2. <add> Stage la un Event (Nivel 2)
+    @PostMapping("/events/{eventId}/stages")
+    public ResponseEntity<Stage> addStage(@PathVariable Long eventId,
+                                          @RequestBody CreateStageRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventTreeService.addStage(eventId, request));
+    }
+
+    // 3. <add> Slot la un Stage (Nivel 3)
+    @PostMapping("/stages/{stageId}/slots")
+    public ResponseEntity<Slot> addSlot(@PathVariable Long stageId,
+                                        @RequestBody CreateSlotRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventTreeService.addSlot(stageId, request));
+    }
+
+    // 4. <add> LeafItem la un Slot (Nivel 4)
+    @PostMapping("/slots/{slotId}/items")
+    public ResponseEntity<LeafItem> addLeafItem(@PathVariable Long slotId,
+                                                @RequestBody CreateLeafItemRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventTreeService.addLeafItem(slotId, request));
+    }
+
+    // Prinde erorile de validare din Chain of Responsibility si intoarce HTTP 400 curat
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Object> handleValidationError(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+}
