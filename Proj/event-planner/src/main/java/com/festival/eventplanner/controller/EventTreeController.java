@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -50,5 +51,44 @@ public class EventTreeController {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleValidationError(IllegalArgumentException ex) {
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    // ==================== <VIEW> ====================
+
+    @GetMapping("/events")
+    public ResponseEntity<List<Event>> getAllEvents() {
+        return ResponseEntity.ok(eventTreeService.getAllEvents());
+    }
+
+    @GetMapping("/events/{eventId}")
+    public ResponseEntity<Event> viewEventTree(@PathVariable Long eventId) {
+        return ResponseEntity.ok(eventTreeService.getEventTree(eventId));
+    }
+
+    @GetMapping("/stages/{stageId}")
+    public ResponseEntity<Stage> viewStageSubtree(@PathVariable Long stageId) {
+        return ResponseEntity.ok(eventTreeService.getStageSubtree(stageId));
+    }
+
+    @GetMapping("/slots/{slotId}")
+    public ResponseEntity<Slot> viewSlotSubtree(@PathVariable Long slotId) {
+        return ResponseEntity.ok(eventTreeService.getSlotSubtree(slotId));
+    }
+
+    // ==================== <SUMMARY> ====================
+
+    @GetMapping("/events/{eventId}/summary")
+    public ResponseEntity<TreeSummaryResponse> getEventSummary(@PathVariable Long eventId) {
+        return ResponseEntity.ok(eventTreeService.getEventSummary(eventId));
+    }
+
+    @GetMapping("/stages/{stageId}/summary")
+    public ResponseEntity<TreeSummaryResponse> getStageSummary(@PathVariable Long stageId) {
+        return ResponseEntity.ok(eventTreeService.getStageSummary(stageId));
+    }
+
+    @GetMapping("/slots/{slotId}/summary")
+    public ResponseEntity<TreeSummaryResponse> getSlotSummary(@PathVariable Long slotId) {
+        return ResponseEntity.ok(eventTreeService.getSlotSummary(slotId));
     }
 }
