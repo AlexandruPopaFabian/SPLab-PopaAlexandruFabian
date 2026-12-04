@@ -1,0 +1,47 @@
+### 1. Adauga un Event
+POST http://localhost:8080/api/events
+Content-Type: application/json
+
+{
+  "name": "Timisoara Music Fest",
+  "location": "Parcul Rozelor",
+  "startDate": "2026-07-15"
+}
+
+### 2. Adauga un Stage la Event-ul 1
+POST http://localhost:8080/api/events/1/stages
+Content-Type: application/json
+
+{
+  "name": "Main Stage",
+  "capacity": 5000
+}
+
+### 3. Adauga un Slot la Stage-ul 1
+POST http://localhost:8080/api/stages/1/slots
+Content-Type: application/json
+
+{
+  "name": "Concert Main Artist",
+  "startTime": "21:00"
+}
+
+### 4. Adauga un cost de productie la Slot-ul 1
+POST http://localhost:8080/api/slots/1/items
+Content-Type: application/json
+
+{
+  "type": "PRODUCTION_COST",
+  "label": "Sistem sunet L-Acoustics",
+  "numericValue": 2000.0
+}
+
+### 5. Testeaza Chain of Responsibility (ar trebui sa intoarca 400 Bad Request)
+POST http://localhost:8080/api/slots/1/items
+Content-Type: application/json
+
+{
+  "type": "PRODUCTION_COST",
+  "label": "Cost invalid",
+  "numericValue": -50.0
+}
