@@ -3,9 +3,12 @@ package com.festival.eventplanner.service;
 import com.festival.eventplanner.dto.*;
 import com.festival.eventplanner.model.*;
 import com.festival.eventplanner.pattern.chain.*;
+import com.festival.eventplanner.pattern.visitor.SummaryVisitor;
 import com.festival.eventplanner.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class EventTreeService {
@@ -81,5 +84,56 @@ public class EventTreeService {
                 slot
         );
         return leafItemRepository.save(item);
+    }
+
+    // ==================== <VIEW> ====================
+
+    @Transactional(readOnly = true)
+    public List<Event> getAllEvents() {
+        return eventRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Event getEventTree(Long eventId) {
+        return eventRepository.findById(eventId)
+                .orElseThrow(() -> new IllegalArgumentException("Evenimentul cu ID " + eventId + " nu exista."));
+    }
+
+    @Transactional(readOnly = true)
+    public Stage getStageSubtree(Long stageId) {
+        return stageRepository.findById(stageId)
+                .orElseThrow(() -> new IllegalArgumentException("Scena cu ID " + stageId + " nu exista."));
+    }
+
+    @Transactional(readOnly = true)
+    public Slot getSlotSubtree(Long slotId) {
+        return slotRepository.findById(slotId)
+                .orElseThrow(() -> new IllegalArgumentException("Slotul cu ID " + slotId + " nu exista."));
+    }
+
+    // ==================== <SUMMARY> (Visitor Pattern) ====================
+
+    @Transactional(readOnly = true)
+    public TreeSummaryResponse getEventSummary(Long eventId) {
+        Event event = getEventTree(eventId);
+        SummaryVisitor visitor = new SummaryVisitor();
+        event.accept(visitor);
+        return visitor.buildSummary("EVENT", event.getId(), event.getName());
+    }
+
+    @Transactional(readOnly = true)
+    public TreeSummaryResponse getStageSummary(Long stageId) {
+        Stage stage = getStageSubtree(stageId);
+        SummaryVisitor visitor = new SummaryVisitor();
+        stage.accept(visitor);
+        return visitor.buildSummary("STAGE", stage.getId(), stage.getName());
+    }
+
+    @Transactional(readOnly = true)
+    public TreeSummaryResponse getSlotSummary(Long slotId) {
+        Slot slot = getSlotSubtree(slotId);
+        SummaryVisitor visitor = new SummaryVisitor();
+        slot.accept(visitor);
+        return visitor.buildSummary("SLOT", slot.getId(), slot.getName());
     }
 }

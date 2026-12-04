@@ -45,3 +45,32 @@ Content-Type: application/json
   "label": "Cost invalid",
   "numericValue": -50.0
 }
+
+### 6. Mai adauga o durata si o notita la Slot-ul 1
+POST http://localhost:8080/api/slots/1/items
+Content-Type: application/json
+
+{
+  "type": "DURATION",
+  "label": "Durata concert",
+  "numericValue": 90
+}
+
+###
+POST http://localhost:8080/api/slots/1/items
+Content-Type: application/json
+
+{
+  "type": "TECH_NOTE",
+  "label": "Rider tehnic",
+  "textValue": "4 monitoare pe scena + consola digitala"
+}
+
+### 7. <view> Vezi intregul arbore al Event-ului 1
+GET http://localhost:8080/api/events/1
+
+### 8. <summary> Vezi sumarul calculat de SummaryVisitor pentru Event-ul 1
+GET http://localhost:8080/api/events/1/summary
+
+### 9. <summary> Vezi sumarul doar pentru Stage-ul 1
+GET http://localhost:8080/api/stages/1/summary
