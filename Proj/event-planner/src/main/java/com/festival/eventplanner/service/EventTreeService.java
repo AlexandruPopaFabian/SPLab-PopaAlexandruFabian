@@ -10,6 +10,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Service
@@ -39,11 +41,60 @@ public class EventTreeService {
                 .setNext(new DurationLimitHandler());
     }
 
+
+    private LocalTime parseTime(String timeStr) {
+        if (timeStr == null || timeStr.isBlank()) {
+            throw new IllegalArgumentException("Ora de inceput (startTime) este obligatorie (format HH:mm).");
+        }
+        try {
+            return LocalTime.parse(timeStr.trim()); // accepta format HH:mm, ex. "09:30" sau "21:00"
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Format invalid pentru ora '" + timeStr + "'. Foloseste HH:mm (ex. 20:30).");
+        }
+    }
+
+    private void checkStageOverlap(Stage stage, Long targetSlotId, LocalTime newStart, int newDurationMinutes) {
+        // Daca slotul nu are inca durata setata, ii consideram un punct de start (1 minut)
+        LocalTime newEnd = newStart.plusMinutes(Math.max(newDurationMinutes, 1));
+
+        for (Slot existing : stage.getSlots()) {
+            if (targetSlotId != null && existing.getId().equals(targetSlotId)) {
+                continue; // nu comparam slotul cu el insusi
+            }
+            if (existing.getStartTime() == null || existing.getStartTime().isBlank()) {
+                continue;
+            }
+
+            LocalTime existingStart = LocalTime.parse(existing.getStartTime().trim());
+            LocalTime existingEnd = existingStart.plusMinutes(Math.max(existing.calculateDuration(), 1));
+
+            // Conditia clasica de suprapunere a doua intervale: [A_start < B_end] SI [B_start < A_end]
+            boolean overlaps = newStart.isBefore(existingEnd) && existingStart.isBefore(newEnd);
+            if (overlaps) {
+                throw new IllegalArgumentException(
+                        "Suprapunere pe scena '" + stage.getName() + "' cu slotul '" + existing.getName() +
+                                "' (" + existingStart + " - " + existingEnd + ")."
+                );
+            }
+        }
+    }
+
     @Transactional
     public Event addEvent(CreateEventRequest request) {
         if (request.name() == null || request.name().isBlank()) {
             throw new IllegalArgumentException("Numele evenimentului este obligatoriu.");
         }
+        if (request.startDate() == null) {
+            throw new IllegalArgumentException("Data evenimentului este obligatorie.");
+        }
+
+        eventRepository.findFirstByStartDate(request.startDate()).ifPresent(existing -> {
+            throw new IllegalArgumentException(
+                    "Exista deja un eveniment programat pe data de " + request.startDate() +
+                            " ('" + existing.getName() + "')."
+            );
+        });
+
         Event event = new Event(request.name(), request.location(), request.startDate());
 
         Event saved = eventRepository.save(event);
@@ -76,6 +127,9 @@ public class EventTreeService {
 
         Slot slot = new Slot(request.name(), request.startTime(), stage);
 
+        LocalTime start = parseTime(request.startTime());
+        checkStageOverlap(stage, null, start, 0);
+
         Slot saved = slotRepository.save(slot);
         eventPublisher.publishEvent(new TreeUpdatedEvent("ADD_SLOT", stage.getEvent().getId(), "Slot nou: " + saved.getName()));
         return saved;
@@ -88,6 +142,12 @@ public class EventTreeService {
 
         Slot slot = slotRepository.findById(slotId)
                 .orElseThrow(() -> new IllegalArgumentException("Slotul cu ID " + slotId + " nu exista."));
+
+        if (request.type() == LeafType.DURATION) {
+            LocalTime slotStart = parseTime(slot.getStartTime());
+            int updatedDuration = slot.calculateDuration() + request.numericValue().intValue();
+            checkStageOverlap(slot.getStage(), slot.getId(), slotStart, updatedDuration);
+        }
 
         LeafItem item = new LeafItem(
                 request.type(),
@@ -152,4 +212,6 @@ public class EventTreeService {
         slot.accept(visitor);
         return visitor.buildSummary("SLOT", slot.getId(), slot.getName());
     }
+
+
 }
