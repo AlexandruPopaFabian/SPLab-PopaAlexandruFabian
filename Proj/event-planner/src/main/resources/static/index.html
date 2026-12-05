@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event & Festival Production Planner</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+        h1 { margin: 0; font-size: 1.5rem; }
+        .badge { background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid var(--success); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; }
+        .grid { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+        h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--accent); }
+        label { display: block; font-size: 0.82rem; color: var(--muted); margin: 8px 0 4px; }
+        input, select, button { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
+        button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; margin-top: 12px; }
+        button:hover { opacity: 0.9; }
+        .btn-sm { width: auto; padding: 4px 10px; font-size: 0.78rem; margin: 0 0 0 8px; background: #334155; color: var(--text); }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+        .stat { background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+        .stat small { color: var(--muted); display: block; font-size: 0.75rem; }
+        .stat strong { font-size: 1.2rem; color: var(--accent); }
+        .tree-stage { border-left: 3px solid var(--accent); padding-left: 14px; margin: 14px 0; }
+        .tree-slot { border-left: 2px dashed var(--muted); padding-left: 14px; margin: 10px 0; }
+        .leaf { background: #0f172a; padding: 8px 12px; border-radius: 6px; margin: 6px 0; display: flex; justify-content: space-between; font-size: 0.88rem; }
+        .tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #334155; margin-right: 8px; }
+        #toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; border: 1px solid var(--accent); padding: 12px 16px; border-radius: 8px; display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>Event & Festival Production Planner</h1>
+        <small style="color: var(--muted)">Event → Stage → Slot → [Notiță, Poză, Cost ($), Durată (min)]</small>
+    </div>
+    <span class="badge" id="sseStatus">● SSE Live Conectat</span>
+</header>
+
+<div class="grid">
+    <!-- COLOANA STANGA: OPERATIA <ADD> -->
+    <div>
+        <div class="card">
+            <h2>1. &lt;add&gt; Eveniment</h2>
+            <input id="evName" placeholder="Nume eveniment (ex. Jazz in the Park)">
+            <input id="evLoc" placeholder="Locație" style="margin-top:8px">
+            <input id="evDate" type="date" style="margin-top:8px">
+            <button onclick="addEvent()">Adaugă Eveniment</button>
+        </div>
+
+        <div class="card">
+            <h2>2. &lt;add&gt; Scenă (Stage)</h2>
+            <input id="stName" placeholder="Nume scenă (ex. Main Stage)">
+            <input id="stCap" type="number" placeholder="Capacitate" style="margin-top:8px">
+            <button onclick="addStage()">Adaugă Scenă la Evenimentul Selectat</button>
+        </div>
+
+        <div class="card">
+            <h2>3. &lt;add&gt; Interval (Slot)</h2>
+            <label>Scena destinație</label>
+            <select id="slotStageSelect"></select>
+            <input id="slotName" placeholder="Moment (ex. Soundcheck)" style="margin-top:8px">
+            <input id="slotTime" placeholder="Ora (ex. 19:30)" style="margin-top:8px">
+            <button onclick="addSlot()">Adaugă Slot</button>
+        </div>
+
+        <div class="card">
+            <h2>4. &lt;add&gt; Detaliu Frunză (Leaf)</h2>
+            <label>Slot destinație</label>
+            <select id="leafSlotSelect"></select>
+            <label>Tip detaliu</label>
+            <select id="leafType" onchange="toggleLeafInput()">
+                <option value="PRODUCTION_COST">Cost producție ($)</option>
+                <option value="DURATION">Durată (minute)</option>
+                <option value="TECH_NOTE">Notiță tehnică</option>
+                <option value="STAGE_PHOTO">Poză cu scena (URL)</option>
+            </select>
+            <input id="leafLabel" placeholder="Titlu (ex. Închiriere lumini)" style="margin-top:8px">
+            <input id="leafNumeric" type="number" step="0.01" placeholder="Valoare numerică ($ sau min)" style="margin-top:8px">
+            <input id="leafText" placeholder="Text notiță sau URL poză" style="margin-top:8px; display:none">
+            <button onclick="addLeaf()">Adaugă Detaliu</button>
+        </div>
+    </div>
+
+    <!-- COLOANA DREAPTA: <SUMMARY> + <VIEW> -->
+    <div>
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="margin:0">&lt;view&gt; Selectează Eveniment</h2>
+                <select id="eventSelect" style="width:260px" onchange="loadSelectedEvent()"></select>
+            </div>
+
+            <div id="summaryBox" style="margin-top:16px">
+                <h2 id="summaryTitle">&lt;summary&gt; Sumar</h2>
+                <div class="summary-grid">
+                    <div class="stat"><small>Cost Total</small><strong id="sumCost">0 $</strong></div>
+                    <div class="stat"><small>Durată Totală</small><strong id="sumDur">0 min</strong></div>
+                    <div class="stat"><small>Scene / Sloturi</small><strong id="sumStruct">0 / 0</strong></div>
+                    <div class="stat"><small>Detalii (Notițe/Poze)</small><strong id="sumLeaves">0 (0 / 0)</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>&lt;view&gt; Arbore Ierarhic</h2>
+            <div id="treeContainer" style="color: var(--muted)">Niciun eveniment selectat.</div>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    const API = '/api';
+
+    function showToast(msg, isError = false) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.borderColor = isError ? 'var(--danger)' : 'var(--accent)';
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3500);
+    }
+
+    function toggleLeafInput() {
+        const type = document.getElementById('leafType').value;
+        const isNum = (type === 'PRODUCTION_COST' || type === 'DURATION');
+        document.getElementById('leafNumeric').style.display = isNum ? 'block' : 'none';
+        document.getElementById('leafText').style.display = isNum ? 'none' : 'block';
+    }
+
+    async function apiPost(url, body) {
+        const res = await fetch(API + url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.error || 'Eroare la salvare', true);
+            throw new Error(data.error);
+        }
+        return data;
+    }
+
+    async function loadEvents(keepId = null) {
+        const res = await fetch(API + '/events');
+        const events = await res.json();
+        const sel = document.getElementById('eventSelect');
+        const current = keepId || sel.value;
+        sel.innerHTML = events.map(e => `<option value="${e.id}">#${e.id} - ${e.name}</option>`).join('');
+        if (current && events.some(e => String(e.id) === String(current))) sel.value = current;
+        if (sel.value) await loadSelectedEvent();
+    }
+
+    async function loadSelectedEvent() {
+        const eventId = document.getElementById('eventSelect').value;
+        if (!eventId) return;
+
+        const [treeRes, sumRes] = await Promise.all([
+            fetch(`${API}/events/${eventId}`),
+            fetch(`${API}/events/${eventId}/summary`)
+        ]);
+        const tree = await treeRes.json();
+        const summary = await sumRes.json();
+
+        renderSummary(summary);
+        renderTree(tree);
+    }
+
+    function renderSummary(s) {
+        document.getElementById('summaryTitle').textContent = `<summary> ${s.level}: ${s.name}`;
+        document.getElementById('sumCost').textContent = `${s.totalCost.toFixed(2)} $`;
+        document.getElementById('sumDur').textContent = `${s.totalDurationMinutes} min`;
+        document.getElementById('sumStruct').textContent = `${s.stagesCount} / ${s.slotsCount}`;
+        document.getElementById('sumLeaves').textContent = `${s.leafItemsCount} (${s.techNotesCount} / ${s.photosCount})`;
+    }
+
+    async function loadSubSummary(type, id) {
+        const res = await fetch(`${API}/${type}/${id}/summary`);
+        renderSummary(await res.json());
+    }
+
+    function renderTree(event) {
+        const stageSel = document.getElementById('slotStageSelect');
+        const slotSel = document.getElementById('leafSlotSelect');
+        stageSel.innerHTML = '';
+        slotSel.innerHTML = '';
+
+        let html = `<div><strong>🎪 ${event.name}</strong> (${event.location || 'Fără locație'})
+                    <button class="btn-sm" onclick="loadSelectedEvent()">Sumar Eveniment</button></div>`;
+
+        (event.stages || []).forEach(st => {
+            stageSel.innerHTML += `<option value="${st.id}">${st.name}</option>`;
+            html += `<div class="tree-stage">
+                <strong>🏟️ Scenă: ${st.name}</strong> (cap. ${st.capacity || '-'})
+                <button class="btn-sm" onclick="loadSubSummary('stages', ${st.id})">Sumar Scenă</button>`;
+
+            (st.slots || []).forEach(sl => {
+                slotSel.innerHTML += `<option value="${sl.id}">${st.name} → ${sl.name}</option>`;
+                html += `<div class="tree-slot">
+                    <strong>🕒 ${sl.startTime || '--:--'} — ${sl.name}</strong>
+                    <button class="btn-sm" onclick="loadSubSummary('slots', ${sl.id})">Sumar Slot</button>`;
+
+                (sl.items || []).forEach(it => {
+                    const val = (it.type === 'PRODUCTION_COST') ? `${it.numericValue} $`
+                        : (it.type === 'DURATION') ? `${it.numericValue} min`
+                            : it.textValue;
+                    html += `<div class="leaf">
+                        <span><span class="tag">${it.type}</span>${it.label}</span>
+                        <strong>${val}</strong>
+                    </div>`;
+                });
+                html += `</div>`;
+            });
+            html += `</div>`;
+        });
+
+        document.getElementById('treeContainer').innerHTML = html;
+    }
+
+    async function addEvent() {
+        const created = await apiPost('/events', {
+            name: document.getElementById('evName').value,
+            location: document.getElementById('evLoc').value,
+            startDate: document.getElementById('evDate').value || null
+        });
+        document.getElementById('evName').value = '';
+        await loadEvents(created.id);
+    }
+
+    async function addStage() {
+        const eventId = document.getElementById('eventSelect').value;
+        await apiPost(`/events/${eventId}/stages`, {
+            name: document.getElementById('stName').value,
+            capacity: Number(document.getElementById('stCap').value) || null
+        });
+        document.getElementById('stName').value = '';
+    }
+
+    async function addSlot() {
+        const stageId = document.getElementById('slotStageSelect').value;
+        await apiPost(`/stages/${stageId}/slots`, {
+            name: document.getElementById('slotName').value,
+            startTime: document.getElementById('slotTime').value
+        });
+        document.getElementById('slotName').value = '';
+    }
+
+    async function addLeaf() {
+        const slotId = document.getElementById('leafSlotSelect').value;
+        const type = document.getElementById('leafType').value;
+        const isNum = (type === 'PRODUCTION_COST' || type === 'DURATION');
+        await apiPost(`/slots/${slotId}/items`, {
+            type,
+            label: document.getElementById('leafLabel').value,
+            numericValue: isNum ? Number(document.getElementById('leafNumeric').value) : null,
+            textValue: isNum ? null : document.getElementById('leafText').value
+        });
+        document.getElementById('leafLabel').value = '';
+        document.getElementById('leafNumeric').value = '';
+        document.getElementById('leafText').value = '';
+    }
+
+    // Conectare la Observer SSE din backend
+    const sse = new EventSource(API + '/events/stream');
+    sse.addEventListener('tree-update', (e) => {
+        const data = JSON.parse(e.data);
+        showToast('Live update: ' + data.message);
+        loadEvents(data.eventId);
+    });
+
+    loadEvents();
+</script>
+</body>
+</html>

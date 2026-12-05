@@ -2,10 +2,13 @@ package com.festival.eventplanner.controller;
 
 import com.festival.eventplanner.dto.*;
 import com.festival.eventplanner.model.*;
+import com.festival.eventplanner.pattern.observer.TreeSseBroadcaster;
 import com.festival.eventplanner.service.EventTreeService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -15,9 +18,17 @@ import java.util.Map;
 public class EventTreeController {
 
     private final EventTreeService eventTreeService;
+    private final TreeSseBroadcaster sseBroadcaster;
 
-    public EventTreeController(EventTreeService eventTreeService) {
+    public EventTreeController(EventTreeService eventTreeService, TreeSseBroadcaster sseBroadcaster) {
         this.eventTreeService = eventTreeService;
+        this.sseBroadcaster = sseBroadcaster;
+    }
+
+    // Stream live pentru browser (Server-Sent Events)
+    @GetMapping(value = "/events/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamTreeUpdates() {
+        return sseBroadcaster.subscribe();
     }
 
     // 1. <add> Event (Nivel 1)

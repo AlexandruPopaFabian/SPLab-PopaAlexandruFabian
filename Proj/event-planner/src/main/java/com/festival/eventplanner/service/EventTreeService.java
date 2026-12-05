@@ -3,8 +3,10 @@ package com.festival.eventplanner.service;
 import com.festival.eventplanner.dto.*;
 import com.festival.eventplanner.model.*;
 import com.festival.eventplanner.pattern.chain.*;
+import com.festival.eventplanner.pattern.observer.TreeUpdatedEvent;
 import com.festival.eventplanner.pattern.visitor.SummaryVisitor;
 import com.festival.eventplanner.repository.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,17 +20,19 @@ public class EventTreeService {
     private final SlotRepository slotRepository;
     private final LeafItemRepository leafItemRepository;
     private final LeafValidationHandler validationChain;
+    private final ApplicationEventPublisher eventPublisher;
 
     public EventTreeService(EventRepository eventRepository,
                             StageRepository stageRepository,
                             SlotRepository slotRepository,
-                            LeafItemRepository leafItemRepository) {
+                            LeafItemRepository leafItemRepository,
+                            ApplicationEventPublisher eventPublisher) {
         this.eventRepository = eventRepository;
         this.stageRepository = stageRepository;
         this.slotRepository = slotRepository;
         this.leafItemRepository = leafItemRepository;
+        this.eventPublisher = eventPublisher;
 
-        // Construirea lantului Chain of Responsibility
         this.validationChain = new RequiredValueHandler();
         this.validationChain
                 .setNext(new PositiveNumericHandler())
@@ -41,7 +45,10 @@ public class EventTreeService {
             throw new IllegalArgumentException("Numele evenimentului este obligatoriu.");
         }
         Event event = new Event(request.name(), request.location(), request.startDate());
-        return eventRepository.save(event);
+
+        Event saved = eventRepository.save(event);
+        eventPublisher.publishEvent(new TreeUpdatedEvent("ADD_EVENT", saved.getId(), "Eveniment nou: " + saved.getName()));
+        return saved;
     }
 
     @Transactional
@@ -53,7 +60,10 @@ public class EventTreeService {
                 .orElseThrow(() -> new IllegalArgumentException("Evenimentul cu ID " + eventId + " nu exista."));
 
         Stage stage = new Stage(request.name(), request.capacity(), event);
-        return stageRepository.save(stage);
+
+        Stage saved = stageRepository.save(stage);
+        eventPublisher.publishEvent(new TreeUpdatedEvent("ADD_STAGE", eventId, "Scena noua: " + saved.getName()));
+        return saved;
     }
 
     @Transactional
@@ -65,7 +75,10 @@ public class EventTreeService {
                 .orElseThrow(() -> new IllegalArgumentException("Scena cu ID " + stageId + " nu exista."));
 
         Slot slot = new Slot(request.name(), request.startTime(), stage);
-        return slotRepository.save(slot);
+
+        Slot saved = slotRepository.save(slot);
+        eventPublisher.publishEvent(new TreeUpdatedEvent("ADD_SLOT", stage.getEvent().getId(), "Slot nou: " + saved.getName()));
+        return saved;
     }
 
     @Transactional
@@ -83,7 +96,10 @@ public class EventTreeService {
                 request.numericValue(),
                 slot
         );
-        return leafItemRepository.save(item);
+
+        LeafItem saved = leafItemRepository.save(item);
+        eventPublisher.publishEvent(new TreeUpdatedEvent("ADD_LEAF", slot.getStage().getEvent().getId(), "Detaliu nou: " + saved.getLabel()));
+        return saved;
     }
 
     // ==================== <VIEW> ====================
