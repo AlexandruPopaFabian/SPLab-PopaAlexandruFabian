@@ -84,17 +84,6 @@ public class EventTreeService {
         if (request.name() == null || request.name().isBlank()) {
             throw new IllegalArgumentException("Numele evenimentului este obligatoriu.");
         }
-        if (request.startDate() == null) {
-            throw new IllegalArgumentException("Data evenimentului este obligatorie.");
-        }
-
-        eventRepository.findFirstByStartDate(request.startDate()).ifPresent(existing -> {
-            throw new IllegalArgumentException(
-                    "Exista deja un eveniment programat pe data de " + request.startDate() +
-                            " ('" + existing.getName() + "')."
-            );
-        });
-
         Event event = new Event(request.name(), request.location(), request.startDate());
 
         Event saved = eventRepository.save(event);
